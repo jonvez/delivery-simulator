@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { StoreHistory } from '../StoreHistory';
 import * as useStoreHistoryModule from '../../hooks/useStoreHistory';
+import * as useCreateOrderModule from '../../hooks/useCreateOrder';
 import type { StoreAccountAggregate } from '../../types/storeHistory';
 import { OrderStatus } from '../../types/order';
 
-// Mock the useStoreHistory hook
+// Mock the hooks
 vi.mock('../../hooks/useStoreHistory');
+vi.mock('../../hooks/useCreateOrder');
 
 describe('StoreHistory (Per-Account view)', () => {
   const mockRefetch = vi.fn();
@@ -15,6 +17,7 @@ describe('StoreHistory (Per-Account view)', () => {
     {
       storeAccount: 'QuickStop #1',
       storeAddress: '123 Bedford Ave, Brooklyn, NY 11249',
+      storePhone: '+15551112222',
       totalStops: 3,
       totalDrops: 2,
       lastVisit: '2026-02-10T15:00:00Z',
@@ -36,6 +39,7 @@ describe('StoreHistory (Per-Account view)', () => {
     {
       storeAccount: 'Corner Market',
       storeAddress: '456 Atlantic Ave, Brooklyn, NY 11217',
+      storePhone: '+15553334444',
       totalStops: 1,
       totalDrops: 0,
       lastVisit: null,
@@ -50,6 +54,8 @@ describe('StoreHistory (Per-Account view)', () => {
     },
   ];
 
+  const mockCreateOrder = vi.fn();
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(useStoreHistoryModule, 'useStoreHistory').mockReturnValue({
@@ -57,6 +63,14 @@ describe('StoreHistory (Per-Account view)', () => {
       loading: false,
       error: null,
       refetch: mockRefetch,
+    });
+    mockCreateOrder.mockResolvedValue({ id: 'new-stop' });
+    vi.spyOn(useCreateOrderModule, 'useCreateOrder').mockReturnValue({
+      createOrder: mockCreateOrder,
+      loading: false,
+      error: null,
+      success: false,
+      resetState: vi.fn(),
     });
   });
 
@@ -124,5 +138,74 @@ describe('StoreHistory (Per-Account view)', () => {
     expect(screen.getAllByText(/2026/).length).toBeGreaterThan(0);
     // Corner Market has never been visited.
     expect(screen.getByText(/no visits yet/i)).toBeInTheDocument();
+  });
+
+  describe('Request delivery (#30 — the AM → dispatch hand-off)', () => {
+    // An account whose stops are ALL delivered, so a new request is allowed.
+    const settledAccount: StoreAccountAggregate = {
+      storeAccount: 'Settled Deli',
+      storeAddress: '789 Court St, Brooklyn, NY 11231',
+      storePhone: '+15556667777',
+      totalStops: 1,
+      totalDrops: 1,
+      lastVisit: '2026-02-01T15:00:00Z',
+      history: [
+        {
+          id: 'h9',
+          status: OrderStatus.DELIVERED,
+          createdAt: '2026-02-01T10:00:00Z',
+          deliveredAt: '2026-02-01T15:00:00Z',
+        },
+      ],
+    };
+
+    it('disables the button when the store already has an open stop', () => {
+      render(<StoreHistory />);
+
+      // Both default mock accounts have open (PENDING/ASSIGNED) stops.
+      const disabled = screen.getAllByRole('button', { name: /visit already scheduled/i });
+      expect(disabled).toHaveLength(2);
+      disabled.forEach((b) => expect(b).toBeDisabled());
+    });
+
+    it('creates a Scheduled stop from the account fields and refetches', async () => {
+      vi.spyOn(useStoreHistoryModule, 'useStoreHistory').mockReturnValue({
+        accounts: [settledAccount],
+        loading: false,
+        error: null,
+        refetch: mockRefetch,
+      });
+
+      render(<StoreHistory />);
+
+      const btn = screen.getByRole('button', { name: /request delivery/i });
+      expect(btn).toBeEnabled();
+      fireEvent.click(btn);
+
+      await waitFor(() => {
+        expect(mockCreateOrder).toHaveBeenCalledWith({
+          customerName: 'Settled Deli',
+          customerPhone: '+15556667777',
+          deliveryAddress: '789 Court St, Brooklyn, NY 11231',
+        });
+        expect(mockRefetch).toHaveBeenCalled();
+      });
+    });
+
+    it('does not refetch when the request fails', async () => {
+      mockCreateOrder.mockResolvedValue(null);
+      vi.spyOn(useStoreHistoryModule, 'useStoreHistory').mockReturnValue({
+        accounts: [settledAccount],
+        loading: false,
+        error: null,
+        refetch: mockRefetch,
+      });
+
+      render(<StoreHistory />);
+      fireEvent.click(screen.getByRole('button', { name: /request delivery/i }));
+
+      await waitFor(() => expect(mockCreateOrder).toHaveBeenCalled());
+      expect(mockRefetch).not.toHaveBeenCalled();
+    });
   });
 });

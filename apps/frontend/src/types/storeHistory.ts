@@ -17,6 +17,8 @@ export interface StoreHistoryStop {
 export interface StoreAccountAggregate {
   storeAccount: string;
   storeAddress: string;
+  /** Most recent stop's phone — used to request a new delivery for the account (#30). */
+  storePhone: string;
   totalStops: number;
   totalDrops: number;
   lastVisit: string | null;

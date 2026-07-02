@@ -112,6 +112,7 @@ describe('AccountManagerView — at-risk jump-links', () => {
         {
           storeAccount: 'Sunset Park Quick Mart',
           storeAddress: 'Addr',
+          storePhone: '+15550000000',
           totalDrops: 0,
           totalStops: 1,
           lastVisit: null,

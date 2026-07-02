@@ -26,6 +26,8 @@ export interface StoreHistoryStop {
 export interface StoreAccountAggregate {
   storeAccount: string;
   storeAddress: string;
+  /** Most recent stop's phone — lets the frontend request a new delivery for the account (#30). */
+  storePhone: string;
   totalStops: number;
   totalDrops: number;
   lastVisit: string | null;
@@ -243,8 +245,9 @@ export class OrderService {
 
       aggregates.push({
         storeAccount,
-        // Most recent stop's address (first element, newest-first ordering).
+        // Most recent stop's address + phone (first element, newest-first ordering).
         storeAddress: accountOrders[0].deliveryAddress,
+        storePhone: accountOrders[0].customerPhone,
         totalStops: accountOrders.length,
         totalDrops,
         lastVisit: lastVisitMs !== null ? new Date(lastVisitMs).toISOString() : null,

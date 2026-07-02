@@ -1,4 +1,6 @@
+import { PackagePlus } from 'lucide-react';
 import { useStoreHistory } from '@/hooks/useStoreHistory';
+import { useCreateOrder } from '@/hooks/useCreateOrder';
 import { anchorIdForAccount } from '@/lib/focusAnchor';
 import type { StoreAccountAggregate } from '@/types/storeHistory';
 import { OrderStatus } from '@/types/order';
@@ -41,7 +43,29 @@ function formatStopDate(dateString: string): string {
   });
 }
 
-function StoreAccountCard({ account }: { account: StoreAccountAggregate }) {
+function StoreAccountCard({
+  account,
+  onRequested,
+}: {
+  account: StoreAccountAggregate;
+  /** Called after a delivery request is created, so the parent can refetch. */
+  onRequested?: () => void;
+}) {
+  const { createOrder, loading: requesting, error: requestError } = useCreateOrder();
+
+  // The account-manager hand-off (#30): request a service visit → a Scheduled stop lands in
+  // the Dispatcher's plan queue. Guard against stacking requests while one is already open.
+  const hasOpenStop = account.history.some((stop) => stop.status !== OrderStatus.DELIVERED);
+
+  const handleRequestDelivery = async () => {
+    const created = await createOrder({
+      customerName: account.storeAccount,
+      customerPhone: account.storePhone,
+      deliveryAddress: account.storeAddress,
+    });
+    if (created) onRequested?.();
+  };
+
   return (
     // Anchor for the at-risk "Needs attention" jump-links (see focusAnchor)
     <Card id={anchorIdForAccount(account.storeAccount)}>
@@ -82,6 +106,30 @@ function StoreAccountCard({ account }: { account: StoreAccountAggregate }) {
               </li>
             ))}
           </ul>
+        </div>
+
+        <div className="pt-2 border-t space-y-1">
+          <Button
+            onClick={handleRequestDelivery}
+            disabled={hasOpenStop || requesting}
+            variant="outline"
+            size="sm"
+            className="w-full gap-1.5"
+            title={hasOpenStop ? 'This store already has an open stop in the schedule' : undefined}
+          >
+            <PackagePlus className="h-4 w-4" />
+            {hasOpenStop
+              ? 'Visit already scheduled'
+              : requesting
+                ? 'Requesting…'
+                : 'Request delivery'}
+          </Button>
+          {requestError && <p className="text-xs text-destructive">{requestError}</p>}
+          {!hasOpenStop && !requestError && (
+            <p className="text-xs text-muted-foreground text-center">
+              Creates a Scheduled stop in the dispatcher's plan queue.
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -150,7 +198,7 @@ export function StoreHistory() {
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {accounts.map((account) => (
-          <StoreAccountCard key={account.storeAccount} account={account} />
+          <StoreAccountCard key={account.storeAccount} account={account} onRequested={refetch} />
         ))}
       </div>
     </div>

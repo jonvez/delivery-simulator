@@ -543,6 +543,7 @@ describe('OrderService', () => {
         makeOrder({
           id: 'a3',
           customerName: 'QuickStop #1',
+          customerPhone: '+19998887777',
           deliveryAddress: '123 Main St, Brooklyn, NY 11201',
           status: OrderStatus.PENDING,
           createdAt: new Date('2026-01-10T10:00:00Z'),
@@ -558,6 +559,8 @@ describe('OrderService', () => {
       const account = result[0];
       expect(account.storeAccount).toBe('QuickStop #1');
       expect(account.storeAddress).toBe('123 Main St, Brooklyn, NY 11201');
+      // Phone comes from the newest stop (a3), like the address.
+      expect(account.storePhone).toBe('+19998887777');
       // All three stops count toward total stops; only delivered ones are drops.
       expect(account.totalStops).toBe(3);
       expect(account.totalDrops).toBe(2);
