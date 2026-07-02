@@ -1,4 +1,5 @@
 import { useStoreHistory } from '@/hooks/useStoreHistory';
+import { anchorIdForAccount } from '@/lib/focusAnchor';
 import type { StoreAccountAggregate } from '@/types/storeHistory';
 import { OrderStatus } from '@/types/order';
 import {
@@ -42,7 +43,8 @@ function formatStopDate(dateString: string): string {
 
 function StoreAccountCard({ account }: { account: StoreAccountAggregate }) {
   return (
-    <Card>
+    // Anchor for the at-risk "Needs attention" jump-links (see focusAnchor)
+    <Card id={anchorIdForAccount(account.storeAccount)}>
       <CardHeader>
         <CardTitle className="text-lg">{account.storeAccount}</CardTitle>
         <CardDescription>{account.storeAddress}</CardDescription>

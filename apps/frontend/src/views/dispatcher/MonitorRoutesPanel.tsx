@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { ActiveStopsMap } from '@/components/ActiveStopsMap';
 import { OrderList } from '@/components/OrderList';
+import { focusAnchor, anchorIdForStop } from '@/lib/focusAnchor';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Order } from '@/types/order';
@@ -37,15 +39,23 @@ export function MonitorRoutesPanel({ orders }: { orders: Order[] }) {
               <Badge variant="secondary">{exceptions.length}</Badge>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-1">
             {exceptions.map((e) => (
-              <div
+              // Jump to the stop's card in the Status board below, where the fix lives
+              // (Assign controls for unassigned stops, planogram review for en-route ones).
+              <button
                 key={e.id}
-                className="flex items-center justify-between gap-4 text-sm border-b last:border-0 pb-2 last:pb-0"
+                type="button"
+                onClick={() => focusAnchor(anchorIdForStop(e.id))}
+                aria-label={`Go to stop for ${e.label}`}
+                className="w-full flex items-center justify-between gap-4 text-sm text-left border-b last:border-0 py-2 last:pb-0 rounded-sm px-1 -mx-1 hover:bg-muted/60 cursor-pointer group"
               >
                 <span className="font-medium">{e.label}</span>
-                <span className="text-muted-foreground">{e.reason}</span>
-              </div>
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  {e.reason}
+                  <ChevronRight className="h-4 w-4 shrink-0 opacity-40 group-hover:opacity-100" />
+                </span>
+              </button>
             ))}
           </CardContent>
         </Card>

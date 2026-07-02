@@ -4,6 +4,7 @@ import { useDrivers } from '@/hooks/useDrivers';
 import { useAssignOrder } from '@/hooks/useAssignOrder';
 import { useReviewPlanogram } from '@/hooks/useReviewPlanogram';
 import { OrderCard } from './OrderCard';
+import { anchorIdForStop } from '@/lib/focusAnchor';
 import type { Order, ReviewPlanogramInput } from '@/types/order';
 import { OrderStatus } from '@/types/order';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -178,21 +179,23 @@ export function OrderList({ statuses = ALL_STATUSES, hideHeader = false, onChang
             </div>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {statusOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  availableDrivers={
-                    (status === OrderStatus.PENDING ||
-                     status === OrderStatus.ASSIGNED ||
-                     status === OrderStatus.IN_TRANSIT)
-                      ? drivers.filter(d => d.isAvailable)
-                      : []
-                  }
-                  onAssignDriver={handleAssignOrder}
-                  assigning={assigning}
-                  onReviewPlanogram={handleReviewPlanogram}
-                  reviewingPlanogram={reviewingPlanogram}
-                />
+                // Anchor wrapper for "Needs attention" jump-links (see focusAnchor)
+                <div key={order.id} id={anchorIdForStop(order.id)}>
+                  <OrderCard
+                    order={order}
+                    availableDrivers={
+                      (status === OrderStatus.PENDING ||
+                       status === OrderStatus.ASSIGNED ||
+                       status === OrderStatus.IN_TRANSIT)
+                        ? drivers.filter(d => d.isAvailable)
+                        : []
+                    }
+                    onAssignDriver={handleAssignOrder}
+                    assigning={assigning}
+                    onReviewPlanogram={handleReviewPlanogram}
+                    reviewingPlanogram={reviewingPlanogram}
+                  />
+                </div>
               ))}
             </div>
           </div>

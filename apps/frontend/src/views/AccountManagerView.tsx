@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { useStoreHistory } from '@/hooks/useStoreHistory';
 import { StoreHistory } from '@/components/StoreHistory';
+import { focusAnchor, anchorIdForAccount } from '@/lib/focusAnchor';
 import {
   Card,
   CardContent,
@@ -53,12 +55,22 @@ export function AccountManagerView() {
             {atRisk.map((account) => {
               const days = daysSince(account.lastVisit);
               return (
-                <div key={account.storeAccount} className="rounded-lg bg-muted p-3 space-y-1">
-                  <div className="font-medium text-sm">{account.storeAccount}</div>
+                // Jump to this account's service-history card below, where the detail lives.
+                <button
+                  key={account.storeAccount}
+                  type="button"
+                  onClick={() => focusAnchor(anchorIdForAccount(account.storeAccount))}
+                  aria-label={`Go to account history for ${account.storeAccount}`}
+                  className="rounded-lg bg-muted p-3 space-y-1 text-left hover:bg-muted/70 cursor-pointer group"
+                >
+                  <div className="font-medium text-sm flex items-center justify-between gap-1">
+                    {account.storeAccount}
+                    <ChevronRight className="h-4 w-4 shrink-0 opacity-40 group-hover:opacity-100" />
+                  </div>
                   <Badge variant={days === null ? 'destructive' : 'secondary'}>
                     {days === null ? 'Never visited' : `${days}d since last drop`}
                   </Badge>
-                </div>
+                </button>
               );
             })}
           </CardContent>
