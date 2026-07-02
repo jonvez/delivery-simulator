@@ -17,6 +17,8 @@ export interface StoreHistoryStop {
   status: OrderStatus;
   createdAt: string;
   deliveredAt: string | null;
+  /** Assigned rep's name, or null while the stop is unassigned (#30 feedback). */
+  repName: string | null;
 }
 
 /**
@@ -205,11 +207,13 @@ export class OrderService {
   async getOrdersByStore(): Promise<StoreAccountAggregate[]> {
     const orders = await prisma.order.findMany({
       orderBy: { createdAt: 'desc' },
+      // Rep names surface in each account's stop history (#30 feedback).
+      include: { driver: true },
     });
 
     // Group by store account name. Map preserves first-seen (newest) ordering,
     // which we rely on for picking the most recent store address.
-    const byAccount = new Map<string, Order[]>();
+    const byAccount = new Map<string, OrderWithDriver[]>();
     for (const order of orders) {
       const existing = byAccount.get(order.customerName);
       if (existing) {
@@ -256,6 +260,7 @@ export class OrderService {
           status: order.status,
           createdAt: order.createdAt.toISOString(),
           deliveredAt: order.deliveredAt ? order.deliveredAt.toISOString() : null,
+          repName: order.driver?.name ?? null,
         })),
       });
     }

@@ -1,5 +1,5 @@
 import prisma from '../db/client';
-import { OrderStatus } from '@prisma/client';
+import { Order, OrderStatus } from '@prisma/client';
 import { BROOKLYN_ADDRESSES } from '../data/brooklyn-addresses';
 import { REP_NAMES, STORE_ACCOUNTS, DELIVERY_ITEMS } from '../data/dsd-seed-data';
 
@@ -72,7 +72,12 @@ async function main() {
   const orderCount = 15 + Math.floor(Math.random() * 11); // 15-25 orders
   const availableDrivers = drivers.filter(d => d.isAvailable);
 
-  const orders = [];
+  // Reserve the first store account as the account-management showcase (#30): it gets ONLY
+  // long-ago delivered stops (below), so it tops the at-risk list with nothing scheduled —
+  // the one account where "Request delivery" is immediately actionable in a fresh demo.
+  const [staleAccount, ...activeAccounts] = STORE_ACCOUNTS;
+
+  const orders: Order[] = [];
   for (let i = 0; i < orderCount; i++) {
     const address = randomItem(BROOKLYN_ADDRESSES);
     const createdAt = randomPastDate(8); // Within last 8 hours
@@ -110,7 +115,7 @@ async function main() {
 
     const order = await prisma.order.create({
       data: {
-        customerName: randomItem(STORE_ACCOUNTS),
+        customerName: randomItem(activeAccounts),
         customerPhone: randomPhone(),
         deliveryAddress: address.address,
         orderDetails: Math.random() > 0.2 ? randomItem(DELIVERY_ITEMS) : null, // 80% have a case list
@@ -125,6 +130,67 @@ async function main() {
       },
     });
 
+    orders.push(order);
+  }
+
+  // Account-management showcase (#30): the reserved stale account gets two stops delivered
+  // weeks ago and nothing open — it sorts first in the at-risk list AND can be requested.
+  console.log(`🏪 Creating stale showcase account (${staleAccount})...`);
+  const staleAddress = randomItem(BROOKLYN_ADDRESSES);
+  const stalePhone = randomPhone();
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  for (const daysAgo of [28, 21]) {
+    const createdAt = new Date(Date.now() - daysAgo * DAY_MS);
+    const assignedAt = new Date(createdAt.getTime() + 20 * 60 * 1000);
+    const inTransitAt = new Date(assignedAt.getTime() + 15 * 60 * 1000);
+    const order = await prisma.order.create({
+      data: {
+        customerName: staleAccount,
+        customerPhone: stalePhone,
+        deliveryAddress: staleAddress.address,
+        orderDetails: randomItem(DELIVERY_ITEMS),
+        status: OrderStatus.DELIVERED,
+        latitude: staleAddress.latitude,
+        longitude: staleAddress.longitude,
+        driverId: randomItem(drivers).id,
+        createdAt,
+        assignedAt,
+        inTransitAt,
+        deliveredAt: new Date(inTransitAt.getTime() + 25 * 60 * 1000),
+      },
+    });
+    orders.push(order);
+  }
+
+  // No never-visited accounts: an account whose stops are ALL open can't be requested (the
+  // guard blocks stacking), so give any such account one delivered drop from last week.
+  // Keeps every at-risk entry meaningful ("Xd since last drop") and the showcase on top.
+  const accountsUsed = [...new Set(orders.map((o) => o.customerName))];
+  for (const accountName of accountsUsed) {
+    const accountOrders = orders.filter((o) => o.customerName === accountName);
+    if (accountOrders.some((o) => o.status === OrderStatus.DELIVERED)) continue;
+
+    const template = accountOrders[0];
+    const daysAgo = 4 + Math.floor(Math.random() * 6); // 4-9 days ago
+    const createdAt = new Date(Date.now() - daysAgo * DAY_MS);
+    const assignedAt = new Date(createdAt.getTime() + 20 * 60 * 1000);
+    const inTransitAt = new Date(assignedAt.getTime() + 15 * 60 * 1000);
+    const order = await prisma.order.create({
+      data: {
+        customerName: accountName,
+        customerPhone: template.customerPhone,
+        deliveryAddress: template.deliveryAddress,
+        orderDetails: randomItem(DELIVERY_ITEMS),
+        status: OrderStatus.DELIVERED,
+        latitude: template.latitude,
+        longitude: template.longitude,
+        driverId: randomItem(drivers).id,
+        createdAt,
+        assignedAt,
+        inTransitAt,
+        deliveredAt: new Date(inTransitAt.getTime() + 25 * 60 * 1000),
+      },
+    });
     orders.push(order);
   }
 

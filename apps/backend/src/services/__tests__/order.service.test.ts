@@ -539,6 +539,7 @@ describe('OrderService', () => {
           status: OrderStatus.DELIVERED,
           createdAt: new Date('2026-01-05T10:00:00Z'),
           deliveredAt: new Date('2026-01-05T13:30:00Z'),
+          driver: { id: 'd1', name: 'Sarah Johnson', isAvailable: true },
         }),
         makeOrder({
           id: 'a3',
@@ -569,6 +570,8 @@ describe('OrderService', () => {
       // History contains every stop for the account, newest first.
       expect(account.history).toHaveLength(3);
       expect(account.history.map((h: any) => h.id)).toEqual(['a3', 'a2', 'a1']);
+      // Each stop carries its assigned rep's name; unassigned stops carry null.
+      expect(account.history.map((h: any) => h.repName)).toEqual([null, 'Sarah Johnson', null]);
     });
 
     it('reports lastVisit as null when an account has no delivered stops', async () => {

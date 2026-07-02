@@ -8,6 +8,8 @@ export interface StoreHistoryStop {
   status: OrderStatus;
   createdAt: string;
   deliveredAt: string | null;
+  /** Assigned rep's name, or null while the stop is unassigned (#30 feedback). */
+  repName: string | null;
 }
 
 /**

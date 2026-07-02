@@ -166,8 +166,19 @@ describe('OrderCard', () => {
   });
 
   describe('planogram compliance', () => {
-    it('should render the planogram-review toggle with DSD vocabulary', () => {
+    // The planogram section only renders once a rep is assigned (#30 feedback) —
+    // the review happens at the shelf, so unassigned stops have nothing to review.
+    const assignedOrder: Order = { ...mockOrder, status: OrderStatus.ASSIGNED };
+
+    it('should hide the planogram section on Scheduled (unassigned) stops', () => {
       render(<OrderCard order={mockOrder} />);
+
+      expect(screen.queryByText('Planogram reviewed')).not.toBeInTheDocument();
+      expect(screen.queryByRole('checkbox', { name: /planogram reviewed/i })).not.toBeInTheDocument();
+    });
+
+    it('should render the planogram-review toggle with DSD vocabulary', () => {
+      render(<OrderCard order={assignedOrder} />);
 
       expect(screen.getByText('Planogram reviewed')).toBeInTheDocument();
       const toggle = screen.getByRole('checkbox', { name: /planogram reviewed/i });
@@ -176,7 +187,7 @@ describe('OrderCard', () => {
 
     it('should reflect a previously reviewed planogram as checked with its notes', () => {
       const reviewedOrder: Order = {
-        ...mockOrder,
+        ...assignedOrder,
         planogramReviewed: true,
         planogramNotes: 'Endcap reset, facings squared',
       };
@@ -189,7 +200,7 @@ describe('OrderCard', () => {
 
     it('should call onReviewPlanogram with the new reviewed flag and notes when saved', async () => {
       const onReviewPlanogram = vi.fn().mockResolvedValue(undefined);
-      render(<OrderCard order={mockOrder} onReviewPlanogram={onReviewPlanogram} />);
+      render(<OrderCard order={assignedOrder} onReviewPlanogram={onReviewPlanogram} />);
 
       // Toggle reviewed on
       const toggle = screen.getByRole('checkbox', { name: /planogram reviewed/i });
@@ -212,7 +223,7 @@ describe('OrderCard', () => {
     });
 
     it('should not render save action when no onReviewPlanogram handler is provided', () => {
-      render(<OrderCard order={mockOrder} />);
+      render(<OrderCard order={assignedOrder} />);
 
       expect(screen.queryByRole('button', { name: /save planogram review/i })).not.toBeInTheDocument();
     });

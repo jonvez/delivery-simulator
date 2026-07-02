@@ -95,12 +95,16 @@ function StoreAccountCard({
             {account.history.map((stop) => (
               <li
                 key={stop.id}
-                className="flex items-center justify-between text-sm border-b last:border-b-0 py-1"
+                className="flex items-center justify-between gap-2 text-sm border-b last:border-b-0 py-1"
               >
                 <span className="text-muted-foreground">
                   {stop.deliveredAt
                     ? formatStopDate(stop.deliveredAt)
                     : formatStopDate(stop.createdAt)}
+                </span>
+                {/* Who's on the hook for this stop (#30 feedback) — the rep, or unassigned. */}
+                <span className="flex-1 truncate text-right text-xs text-muted-foreground">
+                  {stop.repName ?? (stop.status === OrderStatus.PENDING ? 'Unassigned' : '')}
                 </span>
                 <Badge variant="outline">{statusLabels[stop.status]}</Badge>
               </li>

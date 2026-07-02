@@ -193,7 +193,10 @@ export function OrderCard({
           </div>
         )}
 
-        {/* Planogram-compliance review - Issue #4 */}
+        {/* Planogram-compliance review - Issue #4. Hidden until a rep is assigned (#30
+            feedback): the review happens at the shelf, so an unassigned, un-visited stop
+            has nothing to review yet. */}
+        {!isPending && (
         <div className="pt-2 border-t space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -242,6 +245,7 @@ export function OrderCard({
             </Button>
           )}
         </div>
+        )}
 
         <div className="pt-2 border-t">
           <div className="grid grid-cols-2 gap-2 text-xs">

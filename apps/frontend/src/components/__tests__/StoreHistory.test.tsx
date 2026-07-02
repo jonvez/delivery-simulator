@@ -27,12 +27,14 @@ describe('StoreHistory (Per-Account view)', () => {
           status: OrderStatus.PENDING,
           createdAt: '2026-02-12T10:00:00Z',
           deliveredAt: null,
+          repName: null,
         },
         {
           id: 'h2',
           status: OrderStatus.DELIVERED,
           createdAt: '2026-02-10T10:00:00Z',
           deliveredAt: '2026-02-10T15:00:00Z',
+          repName: 'Sarah Johnson',
         },
       ],
     },
@@ -49,6 +51,7 @@ describe('StoreHistory (Per-Account view)', () => {
           status: OrderStatus.ASSIGNED,
           createdAt: '2026-02-11T10:00:00Z',
           deliveredAt: null,
+          repName: 'Mike Chen',
         },
       ],
     },
@@ -131,6 +134,14 @@ describe('StoreHistory (Per-Account view)', () => {
     expect(screen.getAllByText(/stops/i).length).toBeGreaterThan(0);
   });
 
+  it('shows the assigned rep per history stop, and "Unassigned" for scheduled ones', () => {
+    render(<StoreHistory />);
+
+    expect(screen.getByText('Sarah Johnson')).toBeInTheDocument(); // delivered stop's rep
+    expect(screen.getByText('Mike Chen')).toBeInTheDocument(); // assigned stop's rep
+    expect(screen.getByText('Unassigned')).toBeInTheDocument(); // pending stop, no rep yet
+  });
+
   it('shows the last visit date, and "No visits yet" when never delivered', () => {
     render(<StoreHistory />);
 
@@ -155,6 +166,7 @@ describe('StoreHistory (Per-Account view)', () => {
           status: OrderStatus.DELIVERED,
           createdAt: '2026-02-01T10:00:00Z',
           deliveredAt: '2026-02-01T15:00:00Z',
+          repName: 'David Rodriguez',
         },
       ],
     };
